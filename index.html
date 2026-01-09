@@ -1,0 +1,895 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Rail - Book Your Train Seats the Smart Way</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * { font-family: 'Poppins', sans-serif; }
+        
+        @keyframes trainMove {
+            0%, 100% { transform: translateX(0); }
+            50% { transform: translateX(20px); }
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        @keyframes bounce {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+        
+        .train-animate { animation: trainMove 3s ease-in-out infinite; }
+        .float-animate { animation: float 3s ease-in-out infinite; }
+        .pulse-animate { animation: pulse 2s ease-in-out infinite; }
+        .slide-up { animation: slideUp 0.5s ease-out forwards; }
+        .bounce-hover:hover { animation: bounce 0.3s ease-in-out; }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, #1e3a5f 0%, #2d5a87 50%, #1e3a5f 100%);
+        }
+        
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+        }
+        
+        .dark .glass-effect {
+            background: rgba(30, 41, 59, 0.95);
+        }
+        
+        .chatbot-bubble {
+            animation: float 2s ease-in-out infinite;
+        }
+        
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #2d5a87; border-radius: 4px; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // Icons Components
+        const TrainIcon = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2C8 2 4 2.5 4 6v9.5C4 17.43 5.57 19 7.5 19L6 20.5v.5h2.23l2-2H14l2 2H18v-.5L16.5 19c1.93 0 3.5-1.57 3.5-3.5V6c0-3.5-3.58-4-8-4zM7.5 17c-.83 0-1.5-.67-1.5-1.5S6.67 14 7.5 14s1.5.67 1.5 1.5S8.33 17 7.5 17zm3.5-7H6V6h5v4zm2 0V6h5v4h-5zm3.5 7c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/>
+            </svg>
+        );
+
+        const SeatIcon = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="currentColor">
+                <path d="M4 18v3h3v-3h10v3h3v-6H4v3zm15-8h3v3h-3v-3zM2 10h3v3H2v-3zm15 3H7V5c0-1.1.9-2 2-2h6c1.1 0 2 .9 2 2v8z"/>
+            </svg>
+        );
+
+        const UserIcon = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/>
+            </svg>
+        );
+
+        const BellIcon = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/>
+            </svg>
+        );
+
+        const MoonIcon = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-2.98 0-5.4-2.42-5.4-5.4 0-1.81.89-3.42 2.26-4.4-.44-.06-.9-.1-1.36-.1z"/>
+            </svg>
+        );
+
+        const SunIcon = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="currentColor">
+                <path d="M6.76 4.84l-1.8-1.79-1.41 1.41 1.79 1.79 1.42-1.41zM4 10.5H1v2h3v-2zm9-9.95h-2V3.5h2V.55zm7.45 3.91l-1.41-1.41-1.79 1.79 1.41 1.41 1.79-1.79zm-3.21 13.7l1.79 1.8 1.41-1.41-1.8-1.79-1.4 1.4zM20 10.5v2h3v-2h-3zm-8-5c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm-1 16.95h2V19.5h-2v2.95zm-7.45-3.91l1.41 1.41 1.79-1.8-1.41-1.41-1.79 1.8z"/>
+            </svg>
+        );
+
+        const ChatIcon = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="currentColor">
+                <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H6l-2 2V4h16v12z"/>
+            </svg>
+        );
+
+        const LocationIcon = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
+            </svg>
+        );
+
+        const CalendarIcon = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="currentColor">
+                <path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM9 10H7v2h2v-2zm4 0h-2v2h2v-2zm4 0h-2v2h2v-2z"/>
+            </svg>
+        );
+
+        const SearchIcon = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="currentColor">
+                <path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
+            </svg>
+        );
+
+        const TicketIcon = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="currentColor">
+                <path d="M22 10V6c0-1.11-.9-2-2-2H4c-1.1 0-1.99.89-1.99 2v4c1.1 0 1.99.9 1.99 2s-.89 2-2 2v4c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2v-4c-1.1 0-2-.9-2-2s.9-2 2-2zm-9 7.5h-2v-2h2v2zm0-4.5h-2v-2h2v2zm0-4.5h-2v-2h2v2z"/>
+            </svg>
+        );
+
+        const ClockIcon = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="currentColor">
+                <path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/>
+            </svg>
+        );
+
+        const HistoryIcon = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="currentColor">
+                <path d="M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/>
+            </svg>
+        );
+
+        const CancelIcon = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm5 13.59L15.59 17 12 13.41 8.41 17 7 15.59 10.59 12 7 8.41 8.41 7 12 10.59 15.59 7 17 8.41 13.41 12 17 15.59z"/>
+            </svg>
+        );
+
+        const FoodIcon = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="currentColor">
+                <path d="M8.1 13.34l2.83-2.83L3.91 3.5c-1.56 1.56-1.56 4.09 0 5.66l4.19 4.18zm6.78-1.81c1.53.71 3.68.21 5.27-1.38 1.91-1.91 2.28-4.65.81-6.12-1.46-1.46-4.2-1.1-6.12.81-1.59 1.59-2.09 3.74-1.38 5.27L3.7 19.87l1.41 1.41L12 14.41l6.88 6.88 1.41-1.41L13.41 13l1.47-1.47z"/>
+            </svg>
+        );
+
+        const AIIcon = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="currentColor">
+                <path d="M21 10.12h-6.78l2.74-2.82c-2.73-2.7-7.15-2.8-9.88-.1-2.73 2.71-2.73 7.08 0 9.79s7.15 2.71 9.88 0C18.32 15.65 19 14.08 19 12.1h2c0 1.98-.88 4.55-2.64 6.29-3.51 3.48-9.21 3.48-12.72 0-3.5-3.47-3.53-9.11-.02-12.58s9.14-3.47 12.65 0L21 3v7.12zM12.5 8v4.25l3.5 2.08-.72 1.21L11 13V8h1.5z"/>
+            </svg>
+        );
+
+        const SOSIcon = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"/>
+            </svg>
+        );
+
+        const TrackIcon = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3c-.46-4.17-3.77-7.48-7.94-7.94V1h-2v2.06C6.83 3.52 3.52 6.83 3.06 11H1v2h2.06c.46 4.17 3.77 7.48 7.94 7.94V23h2v-2.06c4.17-.46 7.48-3.77 7.94-7.94H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/>
+            </svg>
+        );
+
+        const AccessibleIcon = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 4c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm9 9v-2c-2.24 0-4.16-.96-5.6-2.68l-1.34-1.6c-.38-.46-.94-.72-1.54-.72H10c-1.1 0-2 .9-2 2v6h2v5h4.5l1.5 5.5h2.5L16 14h3v-1z"/>
+            </svg>
+        );
+
+        const MenuIcon = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="currentColor">
+                <path d="M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z"/>
+            </svg>
+        );
+
+        const CloseIcon = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="currentColor">
+                <path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/>
+            </svg>
+        );
+
+        const ChevronDownIcon = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="currentColor">
+                <path d="M7.41 8.59L12 13.17l4.59-4.58L18 10l-6 6-6-6 1.41-1.41z"/>
+            </svg>
+        );
+
+        const SendIcon = ({ className }) => (
+            <svg className={className} viewBox="0 0 24 24" fill="currentColor">
+                <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
+            </svg>
+        );
+
+        // Header Component
+        const Header = ({ darkMode, setDarkMode }) => {
+            const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+            const [profileDropdown, setProfileDropdown] = useState(false);
+            
+            return (
+                <header className="fixed top-0 left-0 right-0 z-50 glass-effect shadow-lg">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="flex items-center justify-between h-16">
+                            {/* Logo */}
+                            <div className="flex items-center space-x-2">
+                                <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-blue-800 rounded-lg flex items-center justify-center train-animate">
+                                    <TrainIcon className="w-6 h-6 text-white" />
+                                </div>
+                                <span className="text-xl font-bold bg-gradient-to-r from-blue-600 to-blue-800 bg-clip-text text-transparent">
+                                    Smart Rail
+                                </span>
+                            </div>
+                            
+                            {/* Desktop Navigation */}
+                            <nav className="hidden md:flex items-center space-x-8">
+                                <a href="#" className="text-blue-600 dark:text-blue-400 font-medium hover:text-blue-800 transition">Home</a>
+                                <a href="#" className="text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition">Book Ticket</a>
+                                <a href="#" className="text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition">My Trips</a>
+                                <a href="#" className="text-gray-600 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 transition">Support</a>
+                            </nav>
+                            
+                            {/* Right Icons */}
+                            <div className="flex items-center space-x-4">
+                                <button 
+                                    onClick={() => setDarkMode(!darkMode)}
+                                    className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition"
+                                >
+                                    {darkMode ? 
+                                        <SunIcon className="w-5 h-5 text-yellow-500" /> : 
+                                        <MoonIcon className="w-5 h-5 text-gray-600" />
+                                    }
+                                </button>
+                                
+                                <button className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition relative">
+                                    <BellIcon className="w-5 h-5 text-gray-600 dark:text-gray-300" />
+                                    <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full pulse-animate"></span>
+                                </button>
+                                
+                                <div className="relative">
+                                    <button 
+                                        onClick={() => setProfileDropdown(!profileDropdown)}
+                                        className="flex items-center space-x-2 p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-700 transition"
+                                    >
+                                        <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
+                                            <UserIcon className="w-5 h-5 text-white" />
+                                        </div>
+                                        <ChevronDownIcon className="w-4 h-4 text-gray-600 dark:text-gray-300 hidden sm:block" />
+                                    </button>
+                                    
+                                    {profileDropdown && (
+                                        <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-slate-800 rounded-lg shadow-xl py-2 slide-up">
+                                            <a href="#" className="block px-4 py-2 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-slate-700">My Profile</a>
+                                            <a href="#" className="block px-4 py-2 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-slate-700">Settings</a>
+                                            <a href="#" className="block px-4 py-2 text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-slate-700">Logout</a>
+                                        </div>
+                                    )}
+                                </div>
+                                
+                                <button 
+                                    onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                                    className="md:hidden p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700"
+                                >
+                                    {mobileMenuOpen ? 
+                                        <CloseIcon className="w-6 h-6 text-gray-600 dark:text-gray-300" /> :
+                                        <MenuIcon className="w-6 h-6 text-gray-600 dark:text-gray-300" />
+                                    }
+                                </button>
+                            </div>
+                        </div>
+                        
+                        {/* Mobile Menu */}
+                        {mobileMenuOpen && (
+                            <div className="md:hidden py-4 border-t border-gray-200 dark:border-gray-700 slide-up">
+                                <a href="#" className="block py-2 text-blue-600 dark:text-blue-400 font-medium">Home</a>
+                                <a href="#" className="block py-2 text-gray-600 dark:text-gray-300">Book Ticket</a>
+                                <a href="#" className="block py-2 text-gray-600 dark:text-gray-300">My Trips</a>
+                                <a href="#" className="block py-2 text-gray-600 dark:text-gray-300">Support</a>
+                            </div>
+                        )}
+                    </div>
+                </header>
+            );
+        };
+
+        // HeroSearch Component
+        const HeroSearch = () => {
+            const [formData, setFormData] = useState({
+                from: '',
+                to: '',
+                date: '',
+                class: 'sleeper',
+                passengers: 1
+            });
+
+            return (
+                <section className="gradient-bg min-h-screen pt-20 pb-16 relative overflow-hidden">
+                    {/* Animated Background Elements */}
+                    <div className="absolute inset-0 overflow-hidden">
+                        <div className="absolute top-20 left-10 w-20 h-20 bg-white/10 rounded-full float-animate"></div>
+                        <div className="absolute top-40 right-20 w-16 h-16 bg-white/10 rounded-full float-animate" style={{animationDelay: '1s'}}></div>
+                        <div className="absolute bottom-40 left-1/4 w-12 h-12 bg-white/10 rounded-full float-animate" style={{animationDelay: '2s'}}></div>
+                    </div>
+                    
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
+                        <div className="text-center pt-12 pb-8">
+                            {/* Animated Train */}
+                            <div className="mb-8 flex justify-center">
+                                <div className="relative">
+                                    <div className="train-animate">
+                                        <svg className="w-32 h-32 text-white" viewBox="0 0 100 60" fill="currentColor">
+                                            <rect x="5" y="20" width="70" height="30" rx="5" fill="currentColor"/>
+                                            <rect x="75" y="25" width="20" height="20" rx="3" fill="currentColor" opacity="0.8"/>
+                                            <circle cx="20" cy="55" r="6" fill="#FFD700"/>
+                                            <circle cx="45" cy="55" r="6" fill="#FFD700"/>
+                                            <circle cx="85" cy="50" r="5" fill="#FFD700"/>
+                                            <rect x="10" y="25" width="12" height="10" rx="2" fill="#87CEEB"/>
+                                            <rect x="27" y="25" width="12" height="10" rx="2" fill="#87CEEB"/>
+                                            <rect x="44" y="25" width="12" height="10" rx="2" fill="#87CEEB"/>
+                                            <rect x="61" y="25" width="10" height="10" rx="2" fill="#87CEEB"/>
+                                            <circle cx="8" cy="28" r="4" fill="#FFD700"/>
+                                        </svg>
+                                    </div>
+                                    <div className="absolute -bottom-2 left-0 right-0 h-1 bg-white/30 rounded"></div>
+                                </div>
+                            </div>
+                            
+                            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-white mb-4">
+                                Smart Rail
+                            </h1>
+                            <p className="text-xl md:text-2xl text-blue-100 mb-2">
+                                Book Your Train Seats the Smart Way
+                            </p>
+                            <p className="text-md md:text-lg text-blue-200 mb-12 max-w-2xl mx-auto">
+                                Visual seat selection, real-time availability, and AI-powered assistance
+                            </p>
+                        </div>
+                        
+                        {/* Search Card */}
+                        <div className="max-w-4xl mx-auto">
+                            <div className="bg-white dark:bg-slate-800 rounded-2xl shadow-2xl p-6 md:p-8">
+                                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+                                    <div className="lg:col-span-1">
+                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                            <LocationIcon className="w-4 h-4 inline mr-1" /> From
+                                        </label>
+                                        <input 
+                                            type="text" 
+                                            placeholder="Departure Station"
+                                            value={formData.from}
+                                            onChange={(e) => setFormData({...formData, from: e.target.value})}
+                                            className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-slate-700 dark:text-white transition"
+                                        />
+                                    </div>
+                                    
+                                    <div className="lg:col-span-1">
+                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                            <LocationIcon className="w-4 h-4 inline mr-1" /> To
+                                        </label>
+                                        <input 
+                                            type="text" 
+                                            placeholder="Arrival Station"
+                                            value={formData.to}
+                                            onChange={(e) => setFormData({...formData, to: e.target.value})}
+                                            className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-slate-700 dark:text-white transition"
+                                        />
+                                    </div>
+                                    
+                                    <div className="lg:col-span-1">
+                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                            <CalendarIcon className="w-4 h-4 inline mr-1" /> Date
+                                        </label>
+                                        <input 
+                                            type="date" 
+                                            value={formData.date}
+                                            onChange={(e) => setFormData({...formData, date: e.target.value})}
+                                            className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-slate-700 dark:text-white transition"
+                                        />
+                                    </div>
+                                    
+                                    <div className="lg:col-span-1">
+                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                            <SeatIcon className="w-4 h-4 inline mr-1" /> Class
+                                        </label>
+                                        <select 
+                                            value={formData.class}
+                                            onChange={(e) => setFormData({...formData, class: e.target.value})}
+                                            className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-slate-700 dark:text-white transition"
+                                        >
+                                            <option value="sleeper">Sleeper</option>
+                                            <option value="3ac">3 AC</option>
+                                            <option value="2ac">2 AC</option>
+                                            <option value="1ac">1 AC</option>
+                                            <option value="general">General</option>
+                                        </select>
+                                    </div>
+                                    
+                                    <div className="lg:col-span-1">
+                                        <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                                            <UserIcon className="w-4 h-4 inline mr-1" /> Passengers
+                                        </label>
+                                        <input 
+                                            type="number" 
+                                            min="1" 
+                                            max="6"
+                                            value={formData.passengers}
+                                            onChange={(e) => setFormData({...formData, passengers: e.target.value})}
+                                            className="w-full px-4 py-3 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-slate-700 dark:text-white transition"
+                                        />
+                                    </div>
+                                </div>
+                                
+                                <button className="w-full mt-6 bg-gradient-to-r from-blue-600 to-blue-800 hover:from-blue-700 hover:to-blue-900 text-white font-semibold py-4 px-6 rounded-xl flex items-center justify-center space-x-2 transform hover:scale-[1.02] transition-all shadow-lg">
+                                    <SearchIcon className="w-5 h-5" />
+                                    <span>Search Trains</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        // QuickActions Component
+        const QuickActions = () => {
+            const actions = [
+                { icon: TicketIcon, label: 'Book Ticket', color: 'from-blue-500 to-blue-700', highlighted: true },
+                { icon: ClockIcon, label: 'Train Schedule', color: 'from-emerald-500 to-emerald-700' },
+                { icon: SeatIcon, label: 'Seat Availability', color: 'from-purple-500 to-purple-700' },
+                { icon: HistoryIcon, label: 'Booking History', color: 'from-orange-500 to-orange-700' },
+                { icon: CancelIcon, label: 'Cancel Ticket', color: 'from-red-500 to-red-700' },
+            ];
+
+            return (
+                <section className="py-12 bg-gray-50 dark:bg-slate-900">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <h2 className="text-2xl font-bold text-gray-800 dark:text-white text-center mb-8">Quick Actions</h2>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-4">
+                            {actions.map((action, index) => (
+                                <button 
+                                    key={index}
+                                    className={`p-6 rounded-2xl bg-gradient-to-br ${action.color} text-white flex flex-col items-center justify-center space-y-3 transform hover:scale-105 transition-all shadow-lg hover:shadow-xl bounce-hover ${action.highlighted ? 'ring-4 ring-yellow-400 ring-offset-2' : ''}`}
+                                >
+                                    <action.icon className="w-8 h-8" />
+                                    <span className="text-sm font-medium text-center">{action.label}</span>
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        // Features Component
+        const Features = () => {
+            const features = [
+                { icon: SeatIcon, title: 'Visual Seat Selection', desc: 'Choose your preferred seat from an interactive map' },
+                { icon: TrackIcon, title: 'Live Seat Availability', desc: 'Real-time updates on available seats' },
+                { icon: AIIcon, title: 'Waiting List Prediction', desc: 'AI-powered confirmation probability' },
+                { icon: UserIcon, title: 'Smart Priority Seating', desc: 'Intelligent seat recommendations' },
+                { icon: FoodIcon, title: 'Food Pre-order', desc: 'Order meals before your journey' },
+                { icon: ChatIcon, title: 'AI Travel Assistant', desc: 'Get instant help with RailBot' },
+                { icon: SOSIcon, title: 'Emergency SOS', desc: 'One-tap emergency assistance' },
+                { icon: TrackIcon, title: 'Live Train Tracking', desc: 'Track your train in real-time' },
+            ];
+
+            return (
+                <section className="py-16 bg-white dark:bg-slate-800">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="text-center mb-12">
+                            <h2 className="text-3xl font-bold text-gray-800 dark:text-white mb-4">Feature Highlights</h2>
+                            <p className="text-gray-600 dark:text-gray-400">Experience the future of train travel</p>
+                        </div>
+                        
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                            {features.map((feature, index) => (
+                                <div 
+                                    key={index}
+                                    className="bg-gray-50 dark:bg-slate-700 p-6 rounded-2xl hover:shadow-xl transition-all hover:-translate-y-2 group cursor-pointer"
+                                >
+                                    <div className="w-14 h-14 bg-gradient-to-br from-blue-500 to-blue-700 rounded-xl flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
+                                        <feature.icon className="w-7 h-7 text-white" />
+                                    </div>
+                                    <h3 className="text-lg font-semibold text-gray-800 dark:text-white mb-2">{feature.title}</h3>
+                                    <p className="text-sm text-gray-600 dark:text-gray-400">{feature.desc}</p>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        // Routes Component
+        const Routes = () => {
+            const routes = [
+                { from: 'Kochi', to: 'Bangalore', duration: '10h 30m', price: '₹450', trains: 12 },
+                { from: 'Chennai', to: 'Trivandrum', duration: '15h 45m', price: '₹580', trains: 8 },
+                { from: 'Delhi', to: 'Mumbai', duration: '16h 20m', price: '₹750', trains: 25 },
+                { from: 'Hyderabad', to: 'Chennai', duration: '8h 15m', price: '₹420', trains: 15 },
+            ];
+
+            return (
+                <section className="py-16 bg-gray-50 dark:bg-slate-900">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="text-center mb-12">
+                            <h2 className="text-3xl font-bold text-gray-800 dark:text-white mb-4">Popular Routes</h2>
+                            <p className="text-gray-600 dark:text-gray-400">Most booked train routes</p>
+                        </div>
+                        
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                            {routes.map((route, index) => (
+                                <div 
+                                    key={index}
+                                    className="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-lg hover:shadow-xl transition-all hover:-translate-y-2 cursor-pointer group"
+                                >
+                                    <div className="flex items-center justify-between mb-4">
+                                        <div className="flex items-center space-x-2">
+                                            <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+                                            <span className="font-semibold text-gray-800 dark:text-white">{route.from}</span>
+                                        </div>
+                                        <TrainIcon className="w-6 h-6 text-blue-500 group-hover:translate-x-2 transition-transform" />
+                                        <div className="flex items-center space-x-2">
+                                            <span className="font-semibold text-gray-800 dark:text-white">{route.to}</span>
+                                            <div className="w-3 h-3 bg-red-500 rounded-full"></div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div className="border-t border-gray-200 dark:border-gray-700 pt-4 space-y-2">
+                                        <div className="flex justify-between text-sm">
+                                            <span className="text-gray-500 dark:text-gray-400">Duration</span>
+                                            <span className="text-gray-800 dark:text-white font-medium">{route.duration}</span>
+                                        </div>
+                                        <div className="flex justify-between text-sm">
+                                            <span className="text-gray-500 dark:text-gray-400">Starting from</span>
+                                            <span className="text-green-600 font-bold">{route.price}</span>
+                                        </div>
+                                        <div className="flex justify-between text-sm">
+                                            <span className="text-gray-500 dark:text-gray-400">Trains</span>
+                                            <span className="text-blue-600 font-medium">{route.trains} daily</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        // BookingPreview Component
+        const BookingPreview = () => {
+            const bookings = [
+                { train: 'Rajdhani Express', route: 'Delhi → Mumbai', date: '15 Jan 2025', seat: 'B2-45', status: 'Confirmed', statusColor: 'bg-green-100 text-green-800' },
+                { train: 'Shatabdi Express', route: 'Chennai → Bangalore', date: '20 Jan 2025', seat: 'A1-23', status: 'Waiting', statusColor: 'bg-yellow-100 text-yellow-800' },
+                { train: 'Duronto Express', route: 'Kochi → Trivandrum', date: '25 Jan 2025', seat: 'S3-12', status: 'Confirmed', statusColor: 'bg-green-100 text-green-800' },
+            ];
+
+            return (
+                <section className="py-16 bg-white dark:bg-slate-800">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="flex items-center justify-between mb-8">
+                            <div>
+                                <h2 className="text-3xl font-bold text-gray-800 dark:text-white mb-2">Booking History</h2>
+                                <p className="text-gray-600 dark:text-gray-400">Your recent bookings</p>
+                            </div>
+                            <button className="text-blue-600 hover:text-blue-800 font-medium">View All →</button>
+                        </div>
+                        
+                        <div className="bg-gray-50 dark:bg-slate-700 rounded-2xl overflow-hidden shadow-lg">
+                            <div className="overflow-x-auto">
+                                <table className="w-full">
+                                    <thead className="bg-gradient-to-r from-blue-600 to-blue-800 text-white">
+                                        <tr>
+                                            <th className="px-6 py-4 text-left font-semibold">Train</th>
+                                            <th className="px-6 py-4 text-left font-semibold">Route</th>
+                                            <th className="px-6 py-4 text-left font-semibold">Date</th>
+                                            <th className="px-6 py-4 text-left font-semibold">Seat</th>
+                                            <th className="px-6 py-4 text-left font-semibold">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        {bookings.map((booking, index) => (
+                                            <tr key={index} className="border-b border-gray-200 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-slate-600 transition">
+                                                <td className="px-6 py-4 text-gray-800 dark:text-white font-medium">{booking.train}</td>
+                                                <td className="px-6 py-4 text-gray-600 dark:text-gray-300">{booking.route}</td>
+                                                <td className="px-6 py-4 text-gray-600 dark:text-gray-300">{booking.date}</td>
+                                                <td className="px-6 py-4 text-gray-600 dark:text-gray-300">{booking.seat}</td>
+                                                <td className="px-6 py-4">
+                                                    <span className={`px-3 py-1 rounded-full text-sm font-medium ${booking.statusColor}`}>
+                                                        {booking.status}
+                                                    </span>
+                                                </td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        // WhySmartRail Component
+        const WhySmartRail = () => {
+            const benefits = [
+                { icon: AccessibleIcon, title: 'Accessibility Seats', desc: 'Reserved seats for differently-abled passengers' },
+                { icon: UserIcon, title: 'Seniors & Women Priority', desc: 'Special quota for elderly and women travelers' },
+                { icon: SeatIcon, title: 'Interactive Seat Map', desc: 'Visual selection of your preferred seat' },
+                { icon: AIIcon, title: 'Smart Recommendations', desc: 'AI-powered travel suggestions' },
+                { icon: TrackIcon, title: 'Real-time Updates', desc: 'Live tracking and notifications' },
+            ];
+
+            return (
+                <section className="py-16 gradient-bg">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                        <div className="text-center mb-12">
+                            <h2 className="text-3xl font-bold text-white mb-4">Why Smart Rail?</h2>
+                            <p className="text-blue-200">Your trusted partner for seamless train travel</p>
+                        </div>
+                        
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
+                            {benefits.map((benefit, index) => (
+                                <div 
+                                    key={index}
+                                    className="bg-white/10 backdrop-blur-lg p-6 rounded-2xl text-center hover:bg-white/20 transition group"
+                                >
+                                    <div className="w-16 h-16 bg-white/20 rounded-full flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform">
+                                        <benefit.icon className="w-8 h-8 text-white" />
+                                    </div>
+                                    <h3 className="text-lg font-semibold text-white mb-2">{benefit.title}</h3>
+                                    <p className="text-sm text-blue-200">{benefit.desc}</p>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        // ChatbotMascot Component
+        const ChatbotMascot = () => {
+            const [isOpen, setIsOpen] = useState(false);
+            const [messages, setMessages] = useState([
+                { from: 'bot', text: 'Hi! I am RailBot 🚂 Need help booking a seat?' }
+            ]);
+            const [input, setInput] = useState('');
+
+            const botResponses = [
+                "I can help you find the best trains for your journey! Just tell me your destination.",
+                "Would you like me to check seat availability for you?",
+                "Great choice! I recommend booking 2AC for a comfortable journey.",
+                "I can also help you with PNR status, train schedules, and more!",
+                "For any emergency, please call Railway Helpline 139."
+            ];
+
+            const sendMessage = () => {
+                if (!input.trim()) return;
+                
+                setMessages([...messages, { from: 'user', text: input }]);
+                
+                setTimeout(() => {
+                    const randomResponse = botResponses[Math.floor(Math.random() * botResponses.length)];
+                    setMessages(prev => [...prev, { from: 'bot', text: randomResponse }]);
+                }, 1000);
+                
+                setInput('');
+            };
+
+            return (
+                <div className="fixed bottom-6 right-6 z-50">
+                    {/* Chat Panel */}
+                    {isOpen && (
+                        <div className="mb-4 w-80 sm:w-96 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl overflow-hidden slide-up">
+                            {/* Header */}
+                            <div className="bg-gradient-to-r from-blue-600 to-blue-800 p-4 flex items-center space-x-3">
+                                <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center">
+                                    <TrainIcon className="w-7 h-7 text-blue-600" />
+                                </div>
+                                <div>
+                                    <h3 className="text-white font-semibold">RailBot</h3>
+                                    <p className="text-blue-200 text-sm">Your AI Travel Assistant</p>
+                                </div>
+                                <button 
+                                    onClick={() => setIsOpen(false)}
+                                    className="ml-auto text-white hover:bg-white/20 p-1 rounded"
+                                >
+                                    <CloseIcon className="w-5 h-5" />
+                                </button>
+                            </div>
+                            
+                            {/* Messages */}
+                            <div className="h-80 overflow-y-auto p-4 space-y-4 bg-gray-50 dark:bg-slate-700">
+                                {messages.map((msg, index) => (
+                                    <div key={index} className={`flex ${msg.from === 'user' ? 'justify-end' : 'justify-start'}`}>
+                                        <div className={`max-w-[80%] px-4 py-3 rounded-2xl ${
+                                            msg.from === 'user' 
+                                                ? 'bg-blue-600 text-white rounded-br-none' 
+                                                : 'bg-white dark:bg-slate-600 text-gray-800 dark:text-white rounded-bl-none shadow'
+                                        }`}>
+                                            {msg.text}
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                            
+                            {/* Input */}
+                            <div className="p-4 border-t border-gray-200 dark:border-gray-600 flex space-x-2">
+                                <input 
+                                    type="text"
+                                    value={input}
+                                    onChange={(e) => setInput(e.target.value)}
+                                    onKeyPress={(e) => e.key === 'Enter' && sendMessage()}
+                                    placeholder="Type your message..."
+                                    className="flex-1 px-4 py-2 border border-gray-300 dark:border-gray-600 rounded-full focus:ring-2 focus:ring-blue-500 focus:border-transparent dark:bg-slate-700 dark:text-white"
+                                />
+                                <button 
+                                    onClick={sendMessage}
+                                    className="w-10 h-10 bg-blue-600 hover:bg-blue-700 rounded-full flex items-center justify-center text-white transition"
+                                >
+                                    <SendIcon className="w-5 h-5" />
+                                </button>
+                            </div>
+                        </div>
+                    )}
+                    
+                    {/* Floating Button */}
+                    <button 
+                        onClick={() => setIsOpen(!isOpen)}
+                        className="w-16 h-16 bg-gradient-to-br from-blue-600 to-blue-800 rounded-full flex items-center justify-center text-white shadow-lg hover:shadow-xl transform hover:scale-110 transition-all chatbot-bubble relative"
+                    >
+                        {isOpen ? (
+                            <CloseIcon className="w-7 h-7" />
+                        ) : (
+                            <>
+                                <TrainIcon className="w-8 h-8" />
+                                <span className="absolute -top-1 -right-1 w-4 h-4 bg-green-500 rounded-full border-2 border-white pulse-animate"></span>
+                            </>
+                        )}
+                    </button>
+                    
+                    {/* Speech Bubble */}
+                    {!isOpen && (
+                        <div className="absolute bottom-20 right-0 bg-white dark:bg-slate-800 px-4 py-2 rounded-xl shadow-lg text-sm text-gray-700 dark:text-gray-200 whitespace-nowrap slide-up">
+                            Need help? Chat with me! 💬
+                            <div className="absolute bottom-0 right-6 w-3 h-3 bg-white dark:bg-slate-800 transform rotate-45 translate-y-1.5"></div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        // Footer Component
+        const Footer = () => {
+            return (
+                <footer className="bg-slate-900 text-white">
+                    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+                            {/* About */}
+                            <div>
+                                <div className="flex items-center space-x-2 mb-4">
+                                    <div className="w-10 h-10 bg-gradient-to-br from-blue-500 to-blue-700 rounded-lg flex items-center justify-center">
+                                        <TrainIcon className="w-6 h-6 text-white" />
+                                    </div>
+                                    <span className="text-xl font-bold">Smart Rail</span>
+                                </div>
+                                <p className="text-gray-400 text-sm mb-4">
+                                    Your trusted partner for smart train bookings. Visual seat selection, real-time availability, and AI-powered assistance.
+                                </p>
+                                <div className="flex space-x-4">
+                                    <a href="#" className="w-10 h-10 bg-gray-800 hover:bg-blue-600 rounded-full flex items-center justify-center transition">
+                                        <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M24 4.557c-.883.392-1.832.656-2.828.775 1.017-.609 1.798-1.574 2.165-2.724-.951.564-2.005.974-3.127 1.195-.897-.957-2.178-1.555-3.594-1.555-3.179 0-5.515 2.966-4.797 6.045-4.091-.205-7.719-2.165-10.148-5.144-1.29 2.213-.669 5.108 1.523 6.574-.806-.026-1.566-.247-2.229-.616-.054 2.281 1.581 4.415 3.949 4.89-.693.188-1.452.232-2.224.084.626 1.956 2.444 3.379 4.6 3.419-2.07 1.623-4.678 2.348-7.29 2.04 2.179 1.397 4.768 2.212 7.548 2.212 9.142 0 14.307-7.721 13.995-14.646.962-.695 1.797-1.562 2.457-2.549z"/></svg>
+                                    </a>
+                                    <a href="#" className="w-10 h-10 bg-gray-800 hover:bg-blue-600 rounded-full flex items-center justify-center transition">
+                                        <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M22.675 0h-21.35c-.732 0-1.325.593-1.325 1.325v21.351c0 .731.593 1.324 1.325 1.324h11.495v-9.294h-3.128v-3.622h3.128v-2.671c0-3.1 1.893-4.788 4.659-4.788 1.325 0 2.463.099 2.795.143v3.24l-1.918.001c-1.504 0-1.795.715-1.795 1.763v2.313h3.587l-.467 3.622h-3.12v9.293h6.116c.73 0 1.323-.593 1.323-1.325v-21.35c0-.732-.593-1.325-1.325-1.325z"/></svg>
+                                    </a>
+                                    <a href="#" className="w-10 h-10 bg-gray-800 hover:bg-pink-600 rounded-full flex items-center justify-center transition">
+                                        <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838c-3.403 0-6.162 2.759-6.162 6.162s2.759 6.163 6.162 6.163 6.162-2.759 6.162-6.163c0-3.403-2.759-6.162-6.162-6.162zm0 10.162c-2.209 0-4-1.79-4-4 0-2.209 1.791-4 4-4s4 1.791 4 4c0 2.21-1.791 4-4 4zm6.406-11.845c-.796 0-1.441.645-1.441 1.44s.645 1.44 1.441 1.44c.795 0 1.439-.645 1.439-1.44s-.644-1.44-1.439-1.44z"/></svg>
+                                    </a>
+                                    <a href="#" className="w-10 h-10 bg-gray-800 hover:bg-red-600 rounded-full flex items-center justify-center transition">
+                                        <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M19.615 3.184c-3.604-.246-11.631-.245-15.23 0-3.897.266-4.356 2.62-4.385 8.816.029 6.185.484 8.549 4.385 8.816 3.6.245 11.626.246 15.23 0 3.897-.266 4.356-2.62 4.385-8.816-.029-6.185-.484-8.549-4.385-8.816zm-10.615 12.816v-8l8 3.993-8 4.007z"/></svg>
+                                    </a>
+                                </div>
+                            </div>
+                            
+                            {/* Quick Links */}
+                            <div>
+                                <h3 className="text-lg font-semibold mb-4">Quick Links</h3>
+                                <ul className="space-y-2">
+                                    <li><a href="#" className="text-gray-400 hover:text-white transition">About Smart Rail</a></li>
+                                    <li><a href="#" className="text-gray-400 hover:text-white transition">Book Ticket</a></li>
+                                    <li><a href="#" className="text-gray-400 hover:text-white transition">Train Schedule</a></li>
+                                    <li><a href="#" className="text-gray-400 hover:text-white transition">PNR Status</a></li>
+                                    <li><a href="#" className="text-gray-400 hover:text-white transition">Live Train Status</a></li>
+                                </ul>
+                            </div>
+                            
+                            {/* Support */}
+                            <div>
+                                <h3 className="text-lg font-semibold mb-4">Support</h3>
+                                <ul className="space-y-2">
+                                    <li><a href="#" className="text-gray-400 hover:text-white transition">Help Center</a></li>
+                                    <li><a href="#" className="text-gray-400 hover:text-white transition">Contact Us</a></li>
+                                    <li><a href="#" className="text-gray-400 hover:text-white transition">FAQs</a></li>
+                                    <li><a href="#" className="text-gray-400 hover:text-white transition">Refund Policy</a></li>
+                                    <li><a href="#" className="text-gray-400 hover:text-white transition">Report Issue</a></li>
+                                </ul>
+                            </div>
+                            
+                            {/* Contact */}
+                            <div>
+                                <h3 className="text-lg font-semibold mb-4">Contact</h3>
+                                <div className="space-y-4">
+                                    <div className="flex items-center space-x-3">
+                                        <div className="w-10 h-10 bg-red-600 rounded-full flex items-center justify-center">
+                                            <SOSIcon className="w-5 h-5" />
+                                        </div>
+                                        <div>
+                                            <p className="text-sm text-gray-400">Railway Helpline</p>
+                                            <p className="text-xl font-bold">139</p>
+                                        </div>
+                                    </div>
+                                    <p className="text-gray-400 text-sm">24/7 Customer Support</p>
+                                    <p className="text-gray-400 text-sm">support@smartrail.in</p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        {/* Bottom Bar */}
+                        <div className="border-t border-gray-800 mt-12 pt-8 flex flex-col md:flex-row justify-between items-center">
+                            <p className="text-gray-400 text-sm">&copy; 2025 Smart Rail. All rights reserved.</p>
+                            <div className="flex space-x-6 mt-4 md:mt-0">
+                                <a href="#" className="text-gray-400 hover:text-white text-sm transition">Privacy Policy</a>
+                                <a href="#" className="text-gray-400 hover:text-white text-sm transition">Terms of Service</a>
+                                <a href="#" className="text-gray-400 hover:text-white text-sm transition">Cookie Policy</a>
+                            </div>
+                        </div>
+                    </div>
+                </footer>
+            );
+        };
+
+        // Main App Component
+        const App = () => {
+            const [darkMode, setDarkMode] = useState(false);
+
+            useEffect(() => {
+                if (darkMode) {
+                    document.documentElement.classList.add('dark');
+                } else {
+                    document.documentElement.classList.remove('dark');
+                }
+            }, [darkMode]);
+
+            return (
+                <div className={`min-h-screen ${darkMode ? 'dark bg-slate-900' : 'bg-white'}`}>
+                    <Header darkMode={darkMode} setDarkMode={setDarkMode} />
+                    <main>
+                        <HeroSearch />
+                        <QuickActions />
+                        <Features />
+                        <Routes />
+                        <BookingPreview />
+                        <WhySmartRail />
+                    </main>
+                    <Footer />
+                    <ChatbotMascot />
+                </div>
+            );
+        };
+
+        // Render App
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
